@@ -1,3 +1,4 @@
+import { logoutStaff, staffFetch, clearStaffSession } from '../api/staffSession';
 import { useState, useEffect } from 'react';
 import useSessionTimeout from './useSessionTimeout';
 import AllPayments from './employer/AllPayments';
@@ -5,8 +6,6 @@ import AllBookings from './employer/AllBookings';
 import SalesReports from './employer/SalesReports';
 import ManageCustomers from './employer/ManageCustomers';
 import ManageStaff from './employer/ManageStaff';
-import AvailableBookings from './AvailableBookings';
-import MySchedule from './MySchedule';
 import PaymentRecord from './PaymentRecord';
 import RegisterStudentTab from './RegisterStudentTab';
 import RegisterEmployeeTab from './RegisterEmployeeTab';
@@ -19,6 +18,10 @@ function EmployerDashboard() {
   const [staffInfo, setStaffInfo] = useState(null);
 
   useEffect(() => {
+    staffFetch(`${process.env.REACT_APP_API_URL}/api/staff/me`).then(async response => {
+      const identity = await response.json();
+      if (!response.ok || identity.role !== 'employer') throw new Error();
+    }).catch(() => { clearStaffSession(); window.location.href = '/login'; });
     const employeeData = localStorage.getItem('employeeData');
     if (employeeData) {
       const data = JSON.parse(employeeData);
@@ -34,7 +37,8 @@ function EmployerDashboard() {
     }
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await logoutStaff(); } catch { /* Local session cleared even if offline. */ }
     localStorage.removeItem('employeeData');
     window.location.href = '/login';
   };
@@ -55,8 +59,6 @@ function EmployerDashboard() {
     { icon: 'fa-users',                 label: 'Customers' },
     { icon: 'fa-user-tie',              label: 'Staff' },
     { icon: 'fa-money-bill-wave',       label: 'Record' },
-    { icon: 'fa-inbox',                 label: 'Available' },
-    { icon: 'fa-calendar-check',        label: 'Schedule' },
     { icon: 'fa-user-plus',             label: 'Reg. Student' },
     { icon: 'fa-id-badge',              label: 'Reg. Employee' },
   ];
@@ -108,10 +110,8 @@ function EmployerDashboard() {
         {currentTab === 3 && <ManageCustomers staffInfo={staffInfo} />}
         {currentTab === 4 && <ManageStaff staffInfo={staffInfo} />}
         {currentTab === 5 && <PaymentRecord />}
-        {currentTab === 6 && <AvailableBookings staffInfo={staffInfo} />}
-        {currentTab === 7 && <MySchedule staffInfo={staffInfo} />}
-        {currentTab === 8 && <RegisterStudentTab />}
-        {currentTab === 9 && <RegisterEmployeeTab />}
+        {currentTab === 6 && <RegisterStudentTab />}
+        {currentTab === 7 && <RegisterEmployeeTab />}
       </div>
 
       {/* ── BOTTOM NAV (phone only) ── */}

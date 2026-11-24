@@ -1,9 +1,10 @@
+import { staffFetch } from '../api/staffSession';
 import { useState } from 'react';
 
 function RegisterEmployeeTab() {
   const [formData, setFormData] = useState({
     fullName: '', role: 'instructor', email: '',
-    phoneNumber: '', username: '', password: '', adminCode: '',
+    phoneNumber: '', username: '', password: '',
   });
   const [showEmployerWarning, setShowEmployerWarning] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -22,7 +23,7 @@ function RegisterEmployeeTab() {
       if (!confirmed) return;
     }
     try {
-       const res = await fetch(`${process.env.REACT_APP_API_URL}/api/staff/register`, {
+       const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/staff/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
@@ -30,7 +31,7 @@ function RegisterEmployeeTab() {
       const data = await res.json();
       if (res.ok) {
         setSuccess(true);
-        setFormData({ fullName: '', role: 'instructor', email: '', phoneNumber: '', username: '', password: '', adminCode: '' });
+        setFormData({ fullName: '', role: 'instructor', email: '', phoneNumber: '', username: '', password: '' });
         setShowEmployerWarning(false);
       } else {
         alert(data.message || 'Registration failed');
@@ -105,13 +106,8 @@ function RegisterEmployeeTab() {
                 </div>
                 <div className="reg-dash-group">
                   <label>Password *</label>
-                  <input type="password" name="password" required value={formData.password} onChange={handleChange} placeholder="Create a password" />
+                  <input type="password" name="password" minLength={10} required value={formData.password} onChange={handleChange} placeholder="Create a password" />
                 </div>
-              </div>
-
-              <div className="reg-dash-group">
-                <label>Admin Code *</label>
-                <input type="password" name="adminCode" required value={formData.adminCode} onChange={handleChange} placeholder="Enter admin verification code" />
               </div>
 
               <button type="submit" className="btn-primary" style={{ width: '100%', padding: 16, fontSize: 15, justifyContent: 'center', marginTop: 8 }}>

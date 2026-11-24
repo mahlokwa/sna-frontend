@@ -1528,3 +1528,7 @@ body {
   .booking-card    { flex-direction: column; }
   .booking-actions { flex-direction: row; flex-wrap: wrap; }
 }
+.status-badge.accepted { background: #dcfce7; color: #166534; }
+.status-badge.rejected { background: #fee2e2; color: #991b1b; }
+.booking-card.status-rejected { border-left-color: #b91c1c; }
+.booking-card.status-accepted { border-left-color: #15803d; }

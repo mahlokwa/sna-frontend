@@ -1,45 +1,58 @@
+import { staffFetch } from '../api/staffSession';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 function AvailableBookings({ staffInfo }) {
+  const pendingRef = useRef(new Set());
+  const [pending, setPending] = useState({});
+  const [error, setError] = useState('');
   const [bookings, setBookings]   = useState([]);
   const [loading, setLoading]     = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
+ const loadAvailableBookings = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/bookings/available?instructorId=${staffInfo.staffId}`);
+      const data = await res.json();
+      if (res.ok) setBookings(data);
+      else setError(data.message || 'Unable to load bookings.');
+    } catch (e) { setError('Unable to load bookings. Please refresh.'); }
+    finally { setLoading(false); }
+  }, [staffInfo.staffId]);
   useEffect(() => {
     loadAvailableBookings();
     let interval;
     if (autoRefresh) interval = setInterval(loadAvailableBookings, 30000);
     return () => { if (interval) clearInterval(interval); };
-  }, [autoRefresh]);
+  }, [autoRefresh, loadAvailableBookings]);
 
- const loadAvailableBookings = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/available?instructorId=${staffInfo.staffId}`);
-      const data = await res.json();
-      if (res.ok) setBookings(data);
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
-  };
 
-  const handleAcceptBooking = async (bookingId) => {
-    if (!window.confirm('Accept this booking?')) return;
+  const handleDecision = async (bookingId, action) => {
+    if (pendingRef.current.has(bookingId)) return;
+    pendingRef.current.add(bookingId);
+    setPending(previous => ({ ...previous, [bookingId]: true }));
+    setError('');
     try {
-       const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/accept/${bookingId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/bookings/${action}/${bookingId}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ instructorId: staffInfo.staffId }),
       });
       const data = await res.json();
-      if (res.ok) { alert('Booking accepted successfully!'); loadAvailableBookings(); }
-      else { alert(data.message || 'Failed to accept booking'); loadAvailableBookings(); }
-    } catch { alert('Connection error. Please try again.'); }
+      if (!res.ok) setError(data.message || 'Unable to update booking.');
+      await loadAvailableBookings();
+    } catch { setError('Connection error. Refresh to check the booking status before retrying.'); }
+    finally {
+      pendingRef.current.delete(bookingId);
+      setPending(previous => ({ ...previous, [bookingId]: false }));
+    }
   };
 
   return (
     <div className="available-bookings-section">
 
+      <h3>Today’s booking requests</h3>
+      {error && <p role="alert">{error}</p>}
       {/* Controls */}
       <div className="bookings-controls">
         <button className="btn-refresh" onClick={loadAvailableBookings} disabled={loading}>
@@ -95,8 +108,11 @@ function AvailableBookings({ staffInfo }) {
                 </div>
 
                 <div className="booking-actions">
-                  <button className="accept-booking-btn" onClick={() => handleAcceptBooking(booking.bookingId)}>
+                  <button className="accept-booking-btn" disabled={pending[booking.bookingId]} onClick={() => handleDecision(booking.bookingId, 'accept')}>
                     <i className="fa-solid fa-circle-check"></i> Accept Booking
+                  </button>
+                  <button className="cancel-booking-btn" disabled={pending[booking.bookingId]} onClick={() => handleDecision(booking.bookingId, 'reject')}>
+                    Reject Booking
                   </button>
                 </div>
               </div>

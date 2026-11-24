@@ -1,6 +1,8 @@
+import { staffFetch } from '../api/staffSession';
 import { useState } from 'react';
 
 function RegisterStudentTab() {
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     firstName: '', lastName: '', email: '', phone: '',
     licenseType: '', address: '', emergencyContact: '', emergencyPhone: '',
@@ -61,10 +63,12 @@ function RegisterStudentTab() {
 };
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
      if (!validate()) return; 
      const p = calculatePackagePricing(formData.licenseType, formData.customerType, formData.paymentStatus);
+    setSubmitting(true);
     try {
-       const res = await fetch(`${process.env.REACT_APP_API_URL}/api/customers`, {
+       const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/customers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -91,8 +95,8 @@ function RegisterStudentTab() {
         alert(data.message || 'Failed to register student.');
       }
     } catch {
-      alert('Connection error. Please try again.');
-    }
+      alert('Connection interrupted. Registration may have succeeded. Retry safely or recover your token using your registered email.');
+    } finally { setSubmitting(false); }
   };
 
   return (
@@ -237,7 +241,7 @@ function RegisterStudentTab() {
                 </div>
               </div>
 
-              <button type="submit" className="btn-primary" style={{ width: '100%', padding: 16, fontSize: 15, justifyContent: 'center' }}>
+              <button type="submit" disabled={submitting} className="btn-primary" style={{ width: '100%', padding: 16, fontSize: 15, justifyContent: 'center' }}>
                 <i className="fa-solid fa-paper-plane"></i> Register Student
               </button>
             </div>

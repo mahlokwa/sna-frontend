@@ -1606,3 +1606,9 @@
   .dash-pricing-pill.total { grid-column: 1; }
   .payment-columns { grid-template-columns: 1fr !important; }
 }
+.booking-availability-control { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.5rem; background: #fff; border-bottom: 1px solid #ddd; }
+.booking-availability-control p { margin: .35rem 0; }
+.booking-availability-control button { min-width: 5rem; padding: .7rem 1rem; border: 0; border-radius: 2rem; color: white; cursor: pointer; font-weight: 700; }
+.booking-availability-control .availability-on { background: #16743e; }
+.booking-availability-control .availability-off { background: #555; }
+.booking-availability-control button:disabled, .booking-actions button:disabled { opacity: .6; cursor: wait; }

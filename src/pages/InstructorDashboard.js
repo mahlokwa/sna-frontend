@@ -1,4 +1,6 @@
+import { logoutStaff, staffFetch, clearStaffSession } from '../api/staffSession';
 import { useState, useEffect } from 'react';
+import BookingAvailability from './BookingAvailability';
 import PaymentRecord from './PaymentRecord';
 import AvailableBookings from './AvailableBookings';
 import MySchedule from './MySchedule';
@@ -12,6 +14,10 @@ function InstructorDashboard() {
   const [staffInfo, setStaffInfo]   = useState(null);
 
   useEffect(() => {
+    staffFetch(`${process.env.REACT_APP_API_URL}/api/staff/me`).then(async response => {
+      const identity = await response.json();
+      if (!response.ok || identity.role !== 'instructor') throw new Error();
+    }).catch(() => { clearStaffSession(); window.location.href = '/login'; });
     const employeeData = localStorage.getItem('employeeData');
     if (employeeData) {
       setStaffInfo(JSON.parse(employeeData));
@@ -21,7 +27,8 @@ function InstructorDashboard() {
     }
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await logoutStaff(); } catch { /* Local session cleared even if offline. */ }
     localStorage.removeItem('employeeData');
     window.location.href = '/login';
   };
@@ -62,6 +69,7 @@ function InstructorDashboard() {
         </button>
       </div>
 
+      <BookingAvailability staffId={staffInfo.staffId} />
       {/* ── TABS ── */}
       <div className="dashboard-tabs">
         {tabs.map((tab, i) => (

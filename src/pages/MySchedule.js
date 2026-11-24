@@ -1,29 +1,27 @@
-import { useState, useEffect } from 'react';
+import { staffFetch } from '../api/staffSession';
+import { useState, useEffect, useCallback } from 'react';
 
 function MySchedule({ staffInfo }) {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading]   = useState(false);
   const [viewMode, setViewMode] = useState('list');
 
-  useEffect(() => { loadMySchedule(); }, []);
-/*useEffect(() => {
-  loadMySchedule();
-}, [instructorId, loadMySchedule]);*/
-
-  const loadMySchedule = async () => {
+  const loadMySchedule = useCallback(async () => {
     setLoading(true);
     try {
-     const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/instructor/${staffInfo.staffId}`);
+     const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/bookings/instructor/${staffInfo.staffId}`);
       const data = await res.json();
       if (res.ok) setBookings(data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
-  };
+  }, [staffInfo.staffId]);
+
+  useEffect(() => { loadMySchedule(); }, [loadMySchedule]);
 
   const handleCancelBooking = async (bookingId) => {
-    if (!window.confirm('Cancel this booking? It will be returned to the available pool.')) return;
+    if (!window.confirm('Cancel this booking? One lesson will be returned to the learner’s balance.')) return;
     try {
-     const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/instructor-cancel/${bookingId}`, {
+     const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/bookings/instructor-cancel/${bookingId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ instructorId: staffInfo.staffId }),
@@ -48,12 +46,12 @@ function MySchedule({ staffInfo }) {
       <div className="bookings-list">
         {bookings.map((booking) => {
           const lessonDate = new Date(booking.lessonDate);
-          const isUpcoming = lessonDate > new Date();
+          const isUpcoming = new Date(`${String(booking.lessonDate).slice(0, 10)}T${booking.endTime}+02:00`) > new Date();
           return (
             <div key={booking.bookingId} className={`booking-item ${booking.status === 'completed' ? 'completed-booking' : ''}`}>
               <span className="booking-status-badge">
-                {booking.status === 'confirmed' && isUpcoming && 'Confirmed'}
-                {booking.status === 'confirmed' && !isUpcoming && 'Past'}
+                {['accepted', 'confirmed'].includes(booking.status) && isUpcoming && 'Accepted'}
+                {['accepted', 'confirmed'].includes(booking.status) && !isUpcoming && 'Past'}
                 {booking.status === 'completed' && 'Completed'}
               </span>
 
@@ -78,7 +76,7 @@ function MySchedule({ staffInfo }) {
                 </div>
               </div>
 
-              {booking.status === 'confirmed' && isUpcoming && (
+              {['accepted', 'confirmed'].includes(booking.status) && isUpcoming && (
                 <div className="booking-actions">
                   <button className="cancel-booking-btn" onClick={() => handleCancelBooking(booking.bookingId)}>
                     <i className="fa-solid fa-xmark"></i> Cancel Booking

@@ -1,9 +1,13 @@
+import { saveLearnerSession } from '../api/learnerSession';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../App4.css';
 import { Key, Loader, AlertCircle, Mail } from 'lucide-react';
 
 function TokenEntry() {
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [recoveryMessage, setRecoveryMessage] = useState('');
+  const [recovering, setRecovering] = useState(false);
   const [token, setToken] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -30,6 +34,7 @@ function TokenEntry() {
       const data = await res.json();
 
       if (res.ok) {
+        saveLearnerSession(data.token);
         // Store customer data in localStorage
         localStorage.setItem('customerBookingData', JSON.stringify(data.customer));
         
@@ -43,6 +48,20 @@ function TokenEntry() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const recoverToken = async event => {
+    event.preventDefault();
+    setRecovering(true);
+    setRecoveryMessage('');
+    try {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/customers/recover-token`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: recoveryEmail }),
+      });
+      const data = await response.json();
+      setRecoveryMessage(data.message || 'Unable to send recovery email. Please try again.');
+    } catch { setRecoveryMessage('Connection error. Please try again.'); }
+    finally { setRecovering(false); }
   };
 
   return (
@@ -107,6 +126,13 @@ function TokenEntry() {
               </button>
             </form>
 
+            <form onSubmit={recoverToken} className="token-form">
+              <h3>Lost your token?</h3>
+              <label htmlFor="recovery-email">Registered email address</label>
+              <input id="recovery-email" className="token-input" type="email" required value={recoveryEmail} onChange={event => setRecoveryEmail(event.target.value)} />
+              <button type="submit" className="token-submit-btn" disabled={recovering}>{recovering ? 'Sending…' : 'Email my existing token'}</button>
+              {recoveryMessage && <p role="status">{recoveryMessage}</p>}
+            </form>
             <div className="token-help">
               <div className="help-icon">
                 <Mail size={18} />

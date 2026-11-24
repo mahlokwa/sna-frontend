@@ -1,3 +1,4 @@
+import { staffFetch } from '../../api/staffSession';
 import { useState, useEffect } from 'react';
 
 function AllBookings({ staffInfo }) {
@@ -10,7 +11,7 @@ function AllBookings({ staffInfo }) {
   const loadBookings = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/all`);
+      const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/bookings/all`);
       const data = await res.json();
       if (res.ok) setBookings(data);
     } catch (e) { console.error(e); }
@@ -21,9 +22,9 @@ function AllBookings({ staffInfo }) {
     const instructorId = prompt(`Enter instructor ID to assign (current: ${currentInstructorId || 'None'}):`);
     if (!instructorId) return;
     try {
-     const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/update-status/${bookingId}`, {
+     const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/bookings/update-status/${bookingId}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'confirmed', instructorId: parseInt(instructorId) }),
+        body: JSON.stringify({ status: 'accepted', instructorId: parseInt(instructorId) }),
       });
       if (res.ok) { alert('Instructor assigned!'); loadBookings(); }
       else { const d = await res.json(); alert(d.message || 'Failed'); }
@@ -33,7 +34,7 @@ function AllBookings({ staffInfo }) {
   const handleUpdateStatus = async (bookingId, newStatus) => {
     if (!window.confirm(`Change status to "${newStatus}"?`)) return;
     try {
-       const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/update-status/${bookingId}`, {
+       const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/bookings/update-status/${bookingId}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -54,21 +55,22 @@ function AllBookings({ staffInfo }) {
   const filtered = applyFilters();
   const counts = {
     booked:    bookings.filter(b => b.status === 'booked').length,
-    confirmed: bookings.filter(b => b.status === 'confirmed').length,
+    accepted: bookings.filter(b => b.status === 'accepted').length,
     completed: bookings.filter(b => b.status === 'completed').length,
     cancelled: bookings.filter(b => b.status === 'cancelled').length,
   };
 
   const statusStyle = {
     booked:    { bg: '#dbeafe', color: '#1d4ed8' },
-    confirmed: { bg: '#dcfce7', color: '#16a34a' },
+    accepted: { bg: '#dcfce7', color: '#16a34a' },
     completed: { bg: '#e2e3e5', color: '#383d41' },
+    rejected: { bg: '#fee2e2', color: '#dc2626' },
     cancelled: { bg: '#fee2e2', color: '#dc2626' },
   };
 
   const summaryCards = [
     { label: 'Booked',    value: counts.booked,    icon: 'fa-clock',         border: '#1d4ed8' },
-    { label: 'Confirmed', value: counts.confirmed, icon: 'fa-circle-check',  border: '#16a34a' },
+    { label: 'Accepted', value: counts.accepted, icon: 'fa-circle-check',  border: '#16a34a' },
     { label: 'Completed', value: counts.completed, icon: 'fa-flag-checkered',border: '#666' },
     { label: 'Cancelled', value: counts.cancelled, icon: 'fa-circle-xmark',  border: '#dc2626' },
   ];
@@ -81,8 +83,9 @@ function AllBookings({ staffInfo }) {
           <select value={filters.status} onChange={e => setFilters({...filters, status: e.target.value})}>
             <option value="">All Statuses</option>
             <option value="booked">Booked</option>
-            <option value="confirmed">Confirmed</option>
+            <option value="accepted">Accepted</option>
             <option value="completed">Completed</option>
+            <option value="rejected">Rejected</option>
             <option value="cancelled">Cancelled</option>
           </select>
         </div>
@@ -150,12 +153,12 @@ function AllBookings({ staffInfo }) {
                             <i className="fa-solid fa-user-plus"></i> Assign
                           </button>
                         )}
-                        {b.status === 'confirmed' && (
+                        {b.status === 'accepted' && (
                           <button className="small-btn complete-btn" onClick={() => handleUpdateStatus(b.bookingId, 'completed')}>
                             <i className="fa-solid fa-flag-checkered"></i> Complete
                           </button>
                         )}
-                        {b.status !== 'cancelled' && b.status !== 'completed' && (
+                        {['booked', 'accepted'].includes(b.status) && (
                           <button className="small-btn cancel-btn" onClick={() => handleUpdateStatus(b.bookingId, 'cancelled')}>
                             <i className="fa-solid fa-xmark"></i> Cancel
                           </button>

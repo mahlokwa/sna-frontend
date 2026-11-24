@@ -1,3 +1,4 @@
+import { learnerFetch, logoutLearner } from '../api/learnerSession';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../App4.css';
@@ -17,13 +18,13 @@ function ManageBookings() {
       setCustomerData(customer);
       fetchBookings(customer.customerId);
     } else {
-      navigate('/book-lesson');
+      navigate('/custlogin');
     }
   }, [navigate]);
 
   const fetchBookings = async (customerId) => {
     try {
-       const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/customer/${customerId}`);
+       const res = await learnerFetch(`${process.env.REACT_APP_API_URL}/api/bookings/customer/${customerId}`);
       const data = await res.json();
       if (res.ok) setBookings(data);
     } catch (error) {
@@ -36,7 +37,7 @@ function ManageBookings() {
   const handleCancelBooking = async (bookingId) => {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
     try {
-      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bookings/cancel/${bookingId}`, {
+      const res = await learnerFetch(`${process.env.REACT_APP_API_URL}/api/bookings/cancel/${bookingId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ customerId: customerData.customerId }),
@@ -45,11 +46,12 @@ function ManageBookings() {
       if (res.ok) {
         alert('Booking cancelled. Your lesson has been returned.');
         fetchBookings(customerData.customerId);
-        setCustomerData({
-          ...customerData,
-          lessonsRemaining: customerData.lessonsRemaining + 1,
-          lessonsUsed:      customerData.lessonsUsed - 1,
-        });
+        const balanceResponse = await learnerFetch(`${process.env.REACT_APP_API_URL}/api/bookings/balance/${customerData.customerId}`);
+        if (balanceResponse.ok) {
+          const updated = { ...customerData, ...await balanceResponse.json() };
+          setCustomerData(updated);
+          localStorage.setItem('customerBookingData', JSON.stringify(updated));
+        }
       } else {
         alert(data.message || 'Error cancelling booking');
       }
@@ -58,7 +60,8 @@ function ManageBookings() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await logoutLearner(); } catch { /* Local session is cleared even offline. */ }
     localStorage.removeItem('customerBookingData');
     navigate('/custlogin');
   };
@@ -73,14 +76,14 @@ function ManageBookings() {
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
     });
 
-  const statusLabel = {
+  const statusLabel = { accepted: 'Accepted', rejected: 'Rejected',
     booked:    'Pending',
-    confirmed: 'Confirmed',
+    confirmed: 'Accepted',
     cancelled: 'Cancelled',
     completed: 'Completed',
   };
 
-  const statusIcon = {
+  const statusIcon = { accepted: 'fa-circle-check', rejected: 'fa-circle-xmark',
     booked:    'fa-clock',
     confirmed: 'fa-circle-check',
     cancelled: 'fa-circle-xmark',
@@ -146,7 +149,7 @@ function ManageBookings() {
           <div className="empty-state">
             <i className="fa-solid fa-calendar-xmark"></i>
             <p>You have no bookings yet.</p>
-            <button className="btn-primary" onClick={() => navigate('/customer-booking')}>
+            <button className="btn-primary" onClick={() => navigate('/bookings')}>
               <i className="fa-solid fa-calendar-plus"></i> Book Your First Lesson
             </button>
           </div>
@@ -176,7 +179,7 @@ function ManageBookings() {
                   </div>
 
                   {/* Instructor info (confirmed) */}
-                  {booking.status === 'confirmed' && booking.instructorName && (
+                  {['accepted', 'confirmed'].includes(booking.status) && booking.instructorName && (
                     <div className="instructor-box">
                       <div className="instructor-label">
                         <i className="fa-solid fa-user-tie"></i> Your Instructor
@@ -199,7 +202,7 @@ function ManageBookings() {
 
                 {/* ── Right: actions ── */}
                 <div className="booking-actions">
-                  {booking.status === 'booked' && (
+                  {['booked', 'accepted', 'confirmed'].includes(booking.status) && (
                     <button
                       className="btn-cancel"
                       onClick={() => handleCancelBooking(booking.bookingId)}
@@ -208,10 +211,10 @@ function ManageBookings() {
                     </button>
                   )}
 
-                  {booking.status === 'confirmed' && (
+                  {['accepted', 'confirmed'].includes(booking.status) && (
                     <div className="confirmed-badge">
-                      <i className="fa-solid fa-circle-check"></i> Confirmed
-                      <small>Contact us to cancel</small>
+                      <i className="fa-solid fa-circle-check"></i> Accepted
+
                     </div>
                   )}
                 </div>

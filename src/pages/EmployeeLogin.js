@@ -1,3 +1,4 @@
+import { saveStaffSession } from '../api/staffSession';
 import { useState } from 'react';
 import '../App5.css';
 
@@ -20,6 +21,7 @@ function EmployeeLogin() {
       });
       const data = await res.json();
       if (res.ok) {
+        saveStaffSession(data.token);
         localStorage.setItem('employeeData', JSON.stringify({
           staffId:     data.staffId,
           fullName:    data.fullName,
