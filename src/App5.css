@@ -1612,3 +1612,10 @@
 .booking-availability-control .availability-on { background: #16743e; }
 .booking-availability-control .availability-off { background: #555; }
 .booking-availability-control button:disabled, .booking-actions button:disabled { opacity: .6; cursor: wait; }
+
+.slot-availability { background: white; padding: 20px; margin: 20px; border-radius: 12px; color: #222; }
+.slot-availability p { margin: 10px 0; }
+.slot-availability select { padding: 10px; margin-left: 10px; }
+.slot-switch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-top: 15px; }
+.slot-switch-grid button { padding: 12px; border-radius: 6px; cursor: pointer; }
+.slot-switch-grid button:disabled { opacity: .65; cursor: wait; }

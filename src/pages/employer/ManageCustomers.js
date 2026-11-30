@@ -122,6 +122,7 @@ function ManageCustomers({ staffInfo }) {
                   <tr key={c.customerId} className={c.archived ? 'archived-row' : ''}>
                     <td>
                       <strong>{c.fullName}</strong>
+                      {Boolean(Number(c.matchingNameReview)) && <span role="status"> — Matching name: staff review needed</span>}
                       {c.archived && <span className="archived-badge">Archived</span>}
                     </td>
                     <td>{c.phoneNumber}<br /><small>{c.email || 'N/A'}</small></td>

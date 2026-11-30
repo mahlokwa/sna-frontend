@@ -1,7 +1,9 @@
 import { staffFetch } from '../api/staffSession';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { registrationRequestId, clearRegistrationRequest } from '../api/registrationRequest';
 
 function RegisterStudentTab() {
+  const inFlight = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     firstName: '', lastName: '', email: '', phone: '',
@@ -63,15 +65,17 @@ function RegisterStudentTab() {
 };
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (submitting) return;
+    if (inFlight.current) return;
      if (!validate()) return; 
      const p = calculatePackagePricing(formData.licenseType, formData.customerType, formData.paymentStatus);
+    inFlight.current = true;
     setSubmitting(true);
     try {
        const res = await staffFetch(`${process.env.REACT_APP_API_URL}/api/customers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          requestId: registrationRequestId(),
           fullName:                `${formData.firstName} ${formData.lastName}`,
           phoneNumber:             formData.phone,
           email:                   formData.email,
@@ -89,14 +93,15 @@ function RegisterStudentTab() {
       });
       const data = await res.json();
       if (res.ok) {
+        clearRegistrationRequest();
         setGeneratedToken(data.bookingToken);
-        setFormData({ firstName: '', lastName: '', email: '', phone: '', licenseType: '', address: '', emergencyContact: '', emergencyPhone: '' });
+        setFormData({ firstName: '', lastName: '', email: '', phone: '', licenseType: '', address: '', emergencyContact: '', emergencyPhone: '', customerType: 'new', paymentStatus: 'owing' });
       } else {
         alert(data.message || 'Failed to register student.');
       }
     } catch {
       alert('Connection interrupted. Registration may have succeeded. Retry safely or recover your token using your registered email.');
-    } finally { setSubmitting(false); }
+    } finally { inFlight.current = false; setSubmitting(false); }
   };
 
   return (
@@ -121,6 +126,10 @@ function RegisterStudentTab() {
         </div>
       ) : (
         <form onSubmit={handleSubmit}>
+          <p>If a connection fails, retry the same details. To register a different learner after an interrupted attempt, first check whether the original registration succeeded.</p>
+          <button type="button" disabled={submitting} onClick={() => {
+            if (window.confirm('Have you checked the previous registration? Start a separate registration attempt?')) clearRegistrationRequest();
+          }}>Start a separate registration attempt</button>
           <div className="reg-dash-grid">
 
             {/* ── Left column ── */}

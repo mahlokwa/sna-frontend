@@ -525,7 +525,7 @@ function Bookings() {
                         >
                           <i className="fa-solid fa-truck"></i>
                           <span>{truck.number_plate}</span>
-                          {!truck.isAvailable && <span className="truck-tag">Booked</span>}
+                          {!truck.isAvailable && <span className="truck-tag">Unavailable</span>}
                           {truck.isAvailable && selectedTruck?.truckId === truck.truckId && (
                             <span className="truck-tag selected-tag">Selected</span>
                           )}

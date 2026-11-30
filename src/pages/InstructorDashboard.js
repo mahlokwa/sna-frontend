@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import BookingAvailability from './BookingAvailability';
 import PaymentRecord from './PaymentRecord';
 import AvailableBookings from './AvailableBookings';
-import MySchedule from './MySchedule';
 import RegisterStudentTab from './RegisterStudentTab';
 import '../App5.css';
 import useSessionTimeout from './useSessionTimeout';
@@ -43,8 +42,10 @@ function InstructorDashboard() {
   }
 
   const tabs = [
-    { label: 'Available Bookings', icon: 'fa-calendar-days' },
-    { label: 'My Schedule',        icon: 'fa-calendar-check' },
+    { label: 'Today', icon: 'fa-calendar-days' },
+    { label: 'Upcoming', icon: 'fa-calendar-check' },
+    { label: 'Past', icon: 'fa-clock' },
+    { label: 'Archive', icon: 'fa-box-archive' },
     { label: 'Payments',           icon: 'fa-circle-dollar-to-slot' },
     { label: 'Register Student',   icon: 'fa-user-plus' },
   ];
@@ -86,10 +87,9 @@ function InstructorDashboard() {
 
       {/* ── CONTENT ── */}
       <div className="dashboard-tab-content">
-        {currentTab === 0 && <AvailableBookings staffInfo={staffInfo} />}
-        {currentTab === 1 && <MySchedule staffInfo={staffInfo} />}
-        {currentTab === 2 && <PaymentRecord />}
-        {currentTab === 3 && <RegisterStudentTab />}
+        {currentTab < 4 && <AvailableBookings key={currentTab} staffInfo={staffInfo} view={['today', 'upcoming', 'past', 'archive'][currentTab]} />}
+        {currentTab === 4 && <PaymentRecord />}
+        {currentTab === 5 && <RegisterStudentTab />}
       </div>
 
     </div>
